@@ -105,12 +105,12 @@ function subscribeToTabNavigation(onStoreChange: () => void) {
   };
 }
 
-function RefreshSkeleton() {
+function RefreshSkeleton({ message = "Refreshing data" }: { message?: string }) {
   return (
-    <div role="status" aria-label="Refreshing data" className="animate-pulse space-y-6">
-      <span className="sr-only">Refreshing data...</span>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
+    <div role="status" aria-label={message} className="animate-pulse space-y-6">
+      <span className="sr-only">{message}...</span>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: 16 }, (_, index) => (
           <div
             key={index}
             className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
@@ -189,6 +189,7 @@ export default function ShopApp() {
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isInitialDataLoading, setIsInitialDataLoading] = useState(true);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   // Forced Password Change Modal State
@@ -215,9 +216,11 @@ export default function ShopApp() {
         fetchAllData(data.settings?.timeZone);
       } else {
         setIsAuthenticated(false);
+        setIsInitialDataLoading(false);
       }
     } catch (e) {
       setIsAuthenticated(false);
+      setIsInitialDataLoading(false);
     }
   };
 
@@ -264,50 +267,31 @@ export default function ShopApp() {
         fetch("/api/brands", { cache: "no-store" }),
       ]);
       const [dashRes, prodRes, custRes, supRes, purRes, saleRes, expRes, catRes, brandRes] = responses;
+      const payloads = await Promise.all(
+        responses.map((response) =>
+          response.ok ? response.json() : response.json().catch(() => ({}))
+        )
+      );
+      const [dashData, prodData, custData, supData, purData, saleData, expData, catData, brandData] =
+        payloads;
 
-      if (dashRes.ok) setDashboardStats(await dashRes.json());
-      if (prodRes.ok) {
-        const data = await prodRes.json();
-        setProducts(data.products || []);
-      } else {
-        const data = await prodRes.json().catch(() => ({}));
-        toast.error(data.error || "Could not refresh inventory. Please try again.");
-      }
-      if (custRes.ok) {
-        const data = await custRes.json();
-        setCustomers(data.customers || []);
-      } else {
-        const data = await custRes.json().catch(() => ({}));
-        toast.error(data.error || "Could not refresh customer accounts. Please try again.");
-      }
-      if (supRes.ok) {
-        const data = await supRes.json();
-        setSuppliers(data.suppliers || []);
-      }
-      if (purRes.ok) {
-        const data = await purRes.json();
-        setPurchases(data.purchases || []);
-      }
-      if (saleRes.ok) {
-        const data = await saleRes.json();
-        setSales(data.sales || []);
-      }
-      if (expRes.ok) {
-        const data = await expRes.json();
-        setExpenses(data.expenses || []);
-      }
-      if (catRes.ok) {
-        const data = await catRes.json();
-        setCategories(data.categories || []);
-      }
-      if (brandRes.ok) {
-        const data = await brandRes.json();
-        setBrands(data.brands || []);
-      }
+      if (dashRes.ok) setDashboardStats(dashData);
+      if (prodRes.ok) setProducts(prodData.products || []);
+      else toast.error(prodData.error || "Could not refresh inventory. Please try again.");
+      if (custRes.ok) setCustomers(custData.customers || []);
+      else toast.error(custData.error || "Could not refresh customer accounts. Please try again.");
+      if (supRes.ok) setSuppliers(supData.suppliers || []);
+      if (purRes.ok) setPurchases(purData.purchases || []);
+      if (saleRes.ok) setSales(saleData.sales || []);
+      if (expRes.ok) setExpenses(expData.expenses || []);
+      if (catRes.ok) setCategories(catData.categories || []);
+      if (brandRes.ok) setBrands(brandData.brands || []);
       return responses.every((response) => response.ok);
     } catch (e) {
       console.error("Error fetching data:", e);
       return false;
+    } finally {
+      setIsInitialDataLoading(false);
     }
   };
 
@@ -340,12 +324,13 @@ export default function ShopApp() {
       if (!res.ok) throw new Error(data.error || "Login failed");
 
       toast.success(shopSettings.shopName ? `Welcome back to ${shopSettings.shopName}!` : "Welcome back!");
+      setIsInitialDataLoading(true);
       setIsAuthenticated(true);
       setCurrentUser(data.user);
       if (data.user?.mustChangePassword) {
         setMustChangePassword(true);
       }
-      fetchAllData();
+      void fetchAllData();
     } catch (err: any) {
       toast.error(err.message || "Login failed");
     } finally {
@@ -693,10 +678,10 @@ export default function ShopApp() {
         </header>
 
         {/* TAB CONTENT CONTAINER */}
-        <main className="relative flex-1 overflow-y-auto p-6" aria-busy={isRefreshing}>
-          {isRefreshing && (
+        <main className="relative flex-1 overflow-y-auto p-6" aria-busy={isRefreshing || isInitialDataLoading}>
+          {(isRefreshing || isInitialDataLoading) && (
             <div className="absolute inset-0 z-10 overflow-y-auto bg-slate-50 p-6 dark:bg-slate-950">
-              <RefreshSkeleton />
+              <RefreshSkeleton message={isInitialDataLoading ? "Loading data" : "Refreshing data"} />
             </div>
           )}
           {/* TAB 1: DASHBOARD OVERVIEW */}
