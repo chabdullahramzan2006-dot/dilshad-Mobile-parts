@@ -277,11 +277,12 @@ export function SettingsView({ settings, adminEmail, onRefresh, onSettingsChange
             <legend className="mb-2 font-semibold text-slate-700 dark:text-slate-300">
               Accent Color Theme
             </legend>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {([
                 { id: "sky", label: "Ocean Blue", color: "bg-sky-600" },
                 { id: "emerald", label: "Emerald", color: "bg-emerald-600" },
                 { id: "violet", label: "Violet", color: "bg-violet-600" },
+                { id: "amber", label: "Amber", color: "bg-amber-600" },
               ] as const).map((option) => (
                 <button
                   key={option.id}
