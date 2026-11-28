@@ -61,6 +61,13 @@ interface DatabaseSchema {
 
 // In-Memory cache of DB schema
 let dbCache: DatabaseSchema | null = null;
+const DATA_ENTRY_LOCKED = true;
+
+function ensureDataEntryAllowed() {
+  if (DATA_ENTRY_LOCKED) {
+    throw new Error("Database complete free trial");
+  }
+}
 
 // Ensure storage file and directory exist
 function ensureDB(): DatabaseSchema {
@@ -830,6 +837,7 @@ export async function getProductById(id: string): Promise<IProduct | null> {
 }
 
 export async function createProduct(productData: Omit<IProduct, "_id" | "createdAt" | "updatedAt">): Promise<IProduct> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   const db = ensureDB();
   const normalizedSku = productData.sku.trim().toUpperCase();
@@ -927,6 +935,7 @@ export async function adjustStock(
   reason: string,
   performedBy = "Admin"
 ): Promise<{ success: boolean; newStock?: number; error?: string }> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   const db = ensureDB();
   const prod = db.products.find((p) => p._id === productId);
@@ -975,6 +984,7 @@ export async function getCategories(): Promise<ICategory[]> {
 }
 
 export async function createCategory(name: string, description?: string): Promise<ICategory> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   const db = ensureDB();
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -1017,6 +1027,7 @@ export async function getBrands(): Promise<IBrand[]> {
 }
 
 export async function createBrand(name: string, description?: string): Promise<IBrand> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   const db = ensureDB();
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -1115,6 +1126,7 @@ export async function getSupplierById(id: string): Promise<ISupplier | null> {
 }
 
 export async function createSupplier(data: Omit<ISupplier, "_id" | "createdAt" | "totalPurchased" | "totalPaid" | "outstandingBalance">): Promise<ISupplier> {
+  ensureDataEntryAllowed();
   const mongo = await seedMongoSuppliersFromLocalFile();
   const db = ensureDB();
   const opening = Number(data.openingBalance) || 0;
@@ -1178,6 +1190,7 @@ export async function createPurchase(purchaseData: {
   notes?: string;
   customFields?: Record<string, any>;
 }): Promise<{ success: boolean; purchase?: IPurchase; error?: string }> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   const db = ensureDB();
   const supplier = await getSupplierById(purchaseData.supplierId);
@@ -1390,6 +1403,7 @@ export async function createSale(saleData: {
   notes?: string;
   customFields?: Record<string, any>;
 }): Promise<{ success: boolean; sale?: ISale; error?: string }> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   await syncMongoCustomersToLocal();
   const db = ensureDB();
@@ -1593,6 +1607,7 @@ export async function returnSale(
   saleId: string,
   returnReason: string
 ): Promise<{ success: boolean; error?: string }> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   await syncMongoCustomersToLocal();
   await syncMongoSalesToLocal();
@@ -1725,6 +1740,7 @@ export async function createCustomer(data: {
   notes?: string;
   customFields?: Record<string, any>;
 }): Promise<{ success: boolean; customer?: ICustomer; error?: string }> {
+  ensureDataEntryAllowed();
   await syncMongoCustomersToLocal();
   const db = ensureDB();
   const existing = db.customers.find((c) => c.phone.trim() === data.phone.trim());
@@ -1809,6 +1825,7 @@ export async function addCustomerPayment(paymentData: {
   notes?: string;
   receivedBy?: string;
 }): Promise<{ success: boolean; newBalance?: number; error?: string }> {
+  ensureDataEntryAllowed();
   await syncMongoCustomersToLocal();
   const db = ensureDB();
   const customer = db.customers.find((c) => c._id === paymentData.customerId);
@@ -1875,6 +1892,7 @@ export async function addManualKhataAdjustment(adjustment: {
   reason: string;
   notes?: string;
 }): Promise<{ success: boolean; newBalance?: number; error?: string }> {
+  ensureDataEntryAllowed();
   await syncMongoCustomersToLocal();
   const db = ensureDB();
   const customer = db.customers.find((c) => c._id === adjustment.customerId);
@@ -1950,6 +1968,7 @@ export async function getExpenses(options?: {
 }
 
 export async function createExpense(data: Omit<IExpense, "_id" | "createdAt">): Promise<IExpense> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   const newExp: IExpense = {
     _id: generateId(),
@@ -2194,6 +2213,7 @@ export async function getCustomFields(entityType?: string): Promise<ICustomField
 }
 
 export async function createCustomField(data: Omit<ICustomFieldDefinition, "_id" | "createdAt">): Promise<ICustomFieldDefinition> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   const newField: ICustomFieldDefinition = {
     _id: generateId(),
@@ -2221,6 +2241,7 @@ export async function getProductPosts(): Promise<IProductPost[]> {
 }
 
 export async function createProductPost(data: Omit<IProductPost, "_id" | "createdAt">): Promise<IProductPost> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   const newPost: IProductPost = {
     _id: generateId(),
@@ -2342,6 +2363,7 @@ export async function exportDatabaseBackup(): Promise<string> {
 }
 
 export async function restoreDatabaseBackup(jsonData: string): Promise<{ success: boolean; error?: string }> {
+  ensureDataEntryAllowed();
   try {
     const parsed = JSON.parse(jsonData);
     if (!parsed.products || !parsed.customers || !parsed.sales) {
