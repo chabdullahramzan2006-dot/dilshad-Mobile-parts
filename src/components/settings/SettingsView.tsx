@@ -282,6 +282,7 @@ export function SettingsView({ settings, adminEmail, onRefresh, onSettingsChange
                 { id: "sky", label: "Ocean Blue", color: "bg-sky-600" },
                 { id: "emerald", label: "Emerald", color: "bg-emerald-600" },
                 { id: "violet", label: "Violet", color: "bg-violet-600" },
+                { id: "rose", label: "Rose", color: "bg-rose-600" },
               ] as const).map((option) => (
                 <button
                   key={option.id}

@@ -739,11 +739,27 @@
     "allowNegativeStock": false,
     "defaultPaymentMethod": "Cash",
     "createdAt": "2026-10-28T07:25:47.534Z",
-    "updatedAt": "2026-11-26T15:36:48.386Z",
+    "updatedAt": "2026-11-28T17:32:28.752Z",
     "timeZone": "Asia/Karachi",
     "theme": "sky"
   },
   "auditLogs": [
+    {
+      "_id": "id_mx0oucfj_4vg2y",
+      "adminEmail": "dilshad@gmail.com",
+      "action": "SETTINGS_UPDATED",
+      "entityType": "ShopSettings",
+      "details": "Updated shop configuration and preferences",
+      "createdAt": "2026-11-28T17:32:33.775Z"
+    },
+    {
+      "_id": "id_mx0otqqj_gompo",
+      "adminEmail": "dilshad@gmail.com",
+      "action": "SETTINGS_UPDATED",
+      "entityType": "ShopSettings",
+      "details": "Updated shop configuration and preferences",
+      "createdAt": "2026-11-28T17:32:05.659Z"
+    },
     {
       "_id": "id_mwxptvvh_4liyc",
       "adminEmail": "dilshad@gmail.com",

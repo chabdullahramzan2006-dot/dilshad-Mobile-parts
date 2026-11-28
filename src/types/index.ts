@@ -310,7 +310,7 @@ export interface IShopSettings {
   _id?: string;
   shopName: string;
   shopLogo?: string;
-  theme?: "sky" | "emerald" | "violet";
+  theme?: "sky" | "emerald" | "violet" | "rose";
   address: string;
   timeZone?: string;
   phone: string;

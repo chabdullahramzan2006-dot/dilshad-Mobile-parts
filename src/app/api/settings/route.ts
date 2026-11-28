@@ -27,7 +27,7 @@ export async function PUT(req: NextRequest) {
         return NextResponse.json({ error: "Enter a valid IANA time zone, such as Asia/Karachi." }, { status: 400 });
       }
     }
-    if (updates.theme !== undefined && !["sky", "emerald", "violet"].includes(updates.theme)) {
+    if (updates.theme !== undefined && !["sky", "emerald", "violet", "rose"].includes(updates.theme)) {
       return NextResponse.json({ error: "Select one of the available color themes." }, { status: 400 });
     }
     if (
