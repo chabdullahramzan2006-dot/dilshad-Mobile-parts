@@ -65,7 +65,7 @@ const DATA_ENTRY_LOCKED = true;
 
 function ensureDataEntryAllowed() {
   if (DATA_ENTRY_LOCKED) {
-    throw new Error("Database complete free trial");
+    throw new Error("MongoDB free trial is complete. Data changes are temporarily disabled.");
   }
 }
 
@@ -124,14 +124,16 @@ function ensureDB(): DatabaseSchema {
     auditLogs: [],
   };
 
-  fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), "utf-8");
+  if (!DATA_ENTRY_LOCKED) {
+    fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), "utf-8");
+  }
   dbCache = initialData;
   return dbCache;
 }
 
 // Persist cache to disk
 function saveDB() {
-  if (!dbCache) return;
+  if (DATA_ENTRY_LOCKED || !dbCache) return;
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -234,7 +236,7 @@ async function syncMongoCatalogToLocal() {
   const mongo = await connectDB();
   if (!mongo) return null;
 
-  if (migrationProducts.length) {
+  if (!DATA_ENTRY_LOCKED && migrationProducts.length) {
     await Product.bulkWrite(
       migrationProducts.map((product) => {
         const { _id, ...fields } = product;
@@ -252,7 +254,7 @@ async function syncMongoCatalogToLocal() {
       })
     );
   }
-  if (db.categories.length) {
+  if (!DATA_ENTRY_LOCKED && db.categories.length) {
     await Category.bulkWrite(
       db.categories.map((category) => {
         const { _id, ...fields } = category;
@@ -270,7 +272,7 @@ async function syncMongoCatalogToLocal() {
       })
     );
   }
-  if (db.brands.length) {
+  if (!DATA_ENTRY_LOCKED && db.brands.length) {
     await Brand.bulkWrite(
       db.brands.map((brand) => {
         const { _id, ...fields } = brand;
@@ -546,7 +548,7 @@ async function syncMongoSalesToLocal() {
   }
 
   // Push any local-only sales up first so Vercel/local stay in sync
-  if (db.sales.length) {
+  if (!DATA_ENTRY_LOCKED && db.sales.length) {
     await persistMongoSales(db.sales);
   }
 
@@ -572,7 +574,7 @@ async function syncMongoSalesToLocal() {
   db.sales.sort((a, b) => new Date(b.saleDate).getTime() - new Date(a.saleDate).getTime());
 
   // Persist recovered stubs so they show on Sales Invoices across deploys
-  if (db.sales.length) {
+  if (!DATA_ENTRY_LOCKED && db.sales.length) {
     await persistMongoSales(db.sales);
   }
   saveDB();
@@ -662,7 +664,7 @@ async function syncMongoCustomersToLocal() {
     if (key && !customersByPhone.has(key)) customersByPhone.set(key, customer);
   }
   const legacyCustomers = [...customersByPhone.values()];
-  if (legacyCustomers.length) {
+  if (!DATA_ENTRY_LOCKED && legacyCustomers.length) {
     await Customer.bulkWrite(
       legacyCustomers.map((customer) => {
         const { _id, createdAt, updatedAt, ...fields } = customer;
@@ -684,7 +686,7 @@ async function syncMongoCustomersToLocal() {
       })
     );
   }
-  if (db.ledgerEntries.length) {
+  if (!DATA_ENTRY_LOCKED && db.ledgerEntries.length) {
     await CustomerLedgerEntry.bulkWrite(
       db.ledgerEntries.map((entry) => {
         const { _id, createdAt, ...fields } = entry;
@@ -705,7 +707,7 @@ async function syncMongoCustomersToLocal() {
       })
     );
   }
-  if (db.payments.length) {
+  if (!DATA_ENTRY_LOCKED && db.payments.length) {
     await Payment.bulkWrite(
       db.payments.map((payment) => {
         const { _id, createdAt, ...fields } = payment;
@@ -739,7 +741,7 @@ async function syncMongoCustomersToLocal() {
 export async function seedInitialDatabase() {
   const db = ensureDB();
 
-  if (db.admins.length === 0) {
+  if (!DATA_ENTRY_LOCKED && db.admins.length === 0) {
     const adminPasswordHash = await hashPassword("admin123");
     db.admins.push({
       _id: generateId(),
@@ -768,6 +770,7 @@ export async function getAdminByEmail(email: string): Promise<IAdmin | null> {
 }
 
 export async function updateAdminPassword(adminId: string, newPasswordHash: string): Promise<boolean> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   const admin = db.admins.find((a) => a._id === adminId);
   if (!admin) return false;
@@ -780,6 +783,7 @@ export async function updateAdminPassword(adminId: string, newPasswordHash: stri
 }
 
 export async function updateAdminProfile(adminId: string, name: string, email: string): Promise<boolean> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   const admin = db.admins.find((a) => a._id === adminId);
   if (!admin) return false;
@@ -888,6 +892,7 @@ export async function createProduct(productData: Omit<IProduct, "_id" | "created
 }
 
 export async function updateProduct(id: string, updates: Partial<IProduct>): Promise<IProduct | null> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   const db = ensureDB();
   const index = db.products.findIndex((p) => p._id === id);
@@ -909,6 +914,7 @@ export async function updateProduct(id: string, updates: Partial<IProduct>): Pro
 }
 
 export async function deleteProduct(id: string, softDelete = true): Promise<boolean> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   const db = ensureDB();
   const prod = db.products.find((p) => p._id === id);
@@ -1012,6 +1018,7 @@ export async function createCategory(name: string, description?: string): Promis
 }
 
 export async function deleteCategory(id: string): Promise<boolean> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   const db = ensureDB();
   db.categories = db.categories.filter((c) => c._id !== id);
@@ -1054,6 +1061,7 @@ export async function createBrand(name: string, description?: string): Promise<I
 }
 
 export async function deleteBrand(id: string): Promise<boolean> {
+  ensureDataEntryAllowed();
   await syncMongoCatalogToLocal();
   const db = ensureDB();
   db.brands = db.brands.filter((b) => b._id !== id);
@@ -1070,7 +1078,7 @@ async function seedMongoSuppliersFromLocalFile() {
   if (!mongo) return null;
 
   const db = ensureDB();
-  if (db.suppliers.length > 0) {
+  if (!DATA_ENTRY_LOCKED && db.suppliers.length > 0) {
     await Supplier.bulkWrite(
       db.suppliers.map((supplier) => ({
         updateOne: {
@@ -1150,6 +1158,7 @@ export async function createSupplier(data: Omit<ISupplier, "_id" | "createdAt" |
 }
 
 export async function archiveSupplier(id: string): Promise<{ success: boolean; error?: string }> {
+  ensureDataEntryAllowed();
   const mongo = await seedMongoSuppliersFromLocalFile();
   if (mongo) {
     const result = await Supplier.updateOne(
@@ -1790,6 +1799,7 @@ export async function createCustomer(data: {
 }
 
 export async function updateCustomer(id: string, updates: Partial<ICustomer>): Promise<ICustomer | null> {
+  ensureDataEntryAllowed();
   await syncMongoCustomersToLocal();
   const db = ensureDB();
   const index = db.customers.findIndex((c) => c._id === id);
@@ -1982,6 +1992,7 @@ export async function createExpense(data: Omit<IExpense, "_id" | "createdAt">): 
 }
 
 export async function deleteExpense(id: string): Promise<boolean> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   db.expenses = db.expenses.filter((e) => e._id !== id);
   saveDB();
@@ -2226,6 +2237,7 @@ export async function createCustomField(data: Omit<ICustomFieldDefinition, "_id"
 }
 
 export async function deleteCustomField(id: string): Promise<boolean> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   db.customFields = db.customFields.filter((cf) => cf._id !== id);
   saveDB();
@@ -2254,6 +2266,7 @@ export async function createProductPost(data: Omit<IProductPost, "_id" | "create
 }
 
 export async function updateProductPost(id: string, updates: Partial<IProductPost>): Promise<IProductPost | null> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   const index = db.productPosts.findIndex((p) => p._id === id);
   if (index === -1) return null;
@@ -2264,6 +2277,7 @@ export async function updateProductPost(id: string, updates: Partial<IProductPos
 }
 
 export async function deleteProductPost(id: string): Promise<boolean> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   db.productPosts = db.productPosts.filter((p) => p._id !== id);
   saveDB();
@@ -2288,11 +2302,13 @@ async function syncShopSettingsFromMongo(): Promise<IShopSettings> {
 
   const existing = await ShopSettings.findOne({}).lean();
   if (!existing) {
-    await ShopSettings.create({
-      ...db.settings,
-      createdAt: db.settings.createdAt ? new Date(db.settings.createdAt) : new Date(),
-      updatedAt: db.settings.updatedAt ? new Date(db.settings.updatedAt) : new Date(),
-    });
+    if (!DATA_ENTRY_LOCKED) {
+      await ShopSettings.create({
+        ...db.settings,
+        createdAt: db.settings.createdAt ? new Date(db.settings.createdAt) : new Date(),
+        updatedAt: db.settings.updatedAt ? new Date(db.settings.updatedAt) : new Date(),
+      });
+    }
     return db.settings;
   }
 
@@ -2343,6 +2359,7 @@ export async function getShopSettings(): Promise<IShopSettings> {
 }
 
 export async function updateShopSettings(updates: Partial<IShopSettings>): Promise<IShopSettings> {
+  ensureDataEntryAllowed();
   const db = ensureDB();
   db.settings = applySettingsDefaults({
     ...db.settings,
@@ -2389,6 +2406,7 @@ export async function logAudit(data: {
   ipAddress?: string;
   userAgent?: string;
 }) {
+  if (DATA_ENTRY_LOCKED) return;
   const db = ensureDB();
   const newLog: IAuditLog = {
     _id: generateId(),
