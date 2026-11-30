@@ -63,7 +63,7 @@ export default function FirstVisitEmailPrompt() {
       maxWidth="md"
     >
       <p className="mb-5 text-sm leading-6 text-slate-600 dark:text-slate-300">
-        This is a static notice and does not check or change the database. Your email
+       Your email
         is saved only in this browser and is not sent anywhere.
       </p>
       {storageStatus === "unavailable" && (
