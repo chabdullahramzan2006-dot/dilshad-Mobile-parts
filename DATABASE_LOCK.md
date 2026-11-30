@@ -1,10 +1,10 @@
-# Temporary Database Write Lock
+# Database Write Lock
 
 ## Current status
 
-The temporary write lock is active. The single switch is
+The write lock is inactive. The single switch is
 `DATABASE_WRITES_LOCKED` in `src/services/dataService.ts`, currently set to
-`true`.
+`false`. Normal application writes are enabled.
 
 The lock is enforced in the data service, which is called by the app's API
 routes. It does not disconnect MongoDB Atlas, change the Vercel database
@@ -29,16 +29,16 @@ continue fetching existing MongoDB records.
 
 ## Error shown for a blocked write
 
-> Your database free trial is complete. Adding new data is temporarily unavailable. Please try again later.
+> Database writes are temporarily unavailable. Please try again later.
 
 ## Unlocking
 
 1. Open `src/services/dataService.ts`.
-2. Change `const DATABASE_WRITES_LOCKED = true;` to
-   `const DATABASE_WRITES_LOCKED = false;`.
+2. Change `const DATABASE_WRITES_LOCKED = false;` to
+   `const DATABASE_WRITES_LOCKED = true;`.
 3. Keep `assertDatabaseWritesAllowed`, the mutation guards, and the read-side
-   write checks in place. The single flag change re-enables normal write and
-   migration behavior.
+   write checks in place. The single flag change disables writes and
+   write-related migration behavior.
 4. Run the normal project checks, then deploy the updated application.
 5. Confirm that existing data still reads correctly and that an authorized
    create/update operation works as expected.

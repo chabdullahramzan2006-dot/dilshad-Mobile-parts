@@ -39,9 +39,9 @@ import { generateInvoiceNumber } from "@/lib/utils";
 // Local persistent JSON database path
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "dilshad_store.json");
-const DATABASE_WRITES_LOCKED = true;
+const DATABASE_WRITES_LOCKED = false;
 const DATABASE_WRITE_LOCK_MESSAGE =
-  "Your database free trial is complete. Adding new data is temporarily unavailable. Please try again later.";
+  "Database writes are temporarily unavailable. Please try again later.";
 
 function assertDatabaseWritesAllowed() {
   if (DATABASE_WRITES_LOCKED) {

@@ -473,6 +473,20 @@
       "customFields": {},
       "createdAt": "2026-11-10T10:05:10.107Z",
       "updatedAt": "2026-11-10T10:05:10.107Z"
+    },
+    {
+      "_id": "id_mx322jpk_5zuhe",
+      "name": "hiii",
+      "phone": "68",
+      "address": "sadh",
+      "openingBalance": 0,
+      "totalPurchases": 0,
+      "totalPayments": 0,
+      "outstandingBalance": 0,
+      "status": "Settled",
+      "customFields": {},
+      "createdAt": "2026-11-30T09:18:23.816Z",
+      "updatedAt": "2026-11-30T09:18:23.816Z"
     }
   ],
   "ledgerEntries": [
@@ -744,6 +758,15 @@
     "theme": "sky"
   },
   "auditLogs": [
+    {
+      "_id": "id_mx322nko_3c0cu",
+      "adminEmail": "dilshad@gmail.com",
+      "action": "CUSTOMER_CREATED",
+      "entityType": "Customer",
+      "entityId": "id_mx322jpk_5zuhe",
+      "details": "Created customer: hiii (68)",
+      "createdAt": "2026-11-30T09:18:28.824Z"
+    },
     {
       "_id": "id_mx0oucfj_4vg2y",
       "adminEmail": "dilshad@gmail.com",
